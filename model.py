@@ -1,0 +1,5 @@
+print("INT8 CNN Model")
+print("----------------")
+print("Lightweight CNN model demo")
+print("Quantization: INT8")
+print("Status: Ready")

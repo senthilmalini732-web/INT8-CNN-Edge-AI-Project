@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>INT8 CNN Edge AI</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f7fb;
+    color: #1e293b;
+}
+
+.container {
+    width: 95%;
+    max-width: 1200px;
+    margin: 30px auto;
+    padding: 35px;
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.12);
+    text-align: center;
+}
+
+h1 {
+    margin: 0;
+    font-size: 38px;
+}
+
+.subtitle {
+    color: #64748b;
+    font-size: 18px;
+    margin-bottom: 30px;
+}
+
+.upload-box {
+    padding: 20px;
+    border: 2px dashed #94a3b8;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+input[type="file"] {
+    font-size: 16px;
+}
+
+button {
+    padding: 13px 35px;
+    border: none;
+    border-radius: 8px;
+    background: #2563eb;
+    color: white;
+    font-size: 17px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+#output {
+    display: none;
+    margin-top: 35px;
+}
+
+.image-container {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    gap: 30px;
+}
+
+.image-box {
+    width: 50%;
+    padding: 25px;
+    border: 2px solid #e2e8f0;
+    border-radius: 15px;
+    background: #fafafa;
+}
+
+.image-box h2 {
+    color: #15803d;
+    margin-top: 0;
+}
+
+/* ORIGINAL */
+
+#originalImage {
+    display: block;
+    width: 100%;
+    max-width: 450px;
+    height: 300px;
+    margin: auto;
+    object-fit: contain;
+    background: white;
+    border-radius: 10px;
+}
+
+/* CLEAR PROCESSED PREVIEW */
+
+#previewCanvas {
+    display: block;
+    width: 100%;
+    max-width: 450px;
+    height: 300px;
+    margin: auto;
+    object-fit: contain;
+    background: white;
+    border: 2px solid #334155;
+    border-radius: 10px;
+}
+
+/* Hidden actual CNN input */
+
+#cnnCanvas {
+    display: none;
+}
+
+.size {
+    display: inline-block;
+    margin-top: 15px;
+    padding: 10px 15px;
+    background: #dcfce7;
+    color: #15803d;
+    border-radius: 8px;
+    font-weight: bold;
+}
+
+.details {
+    margin: 30px auto 0;
+    max-width: 900px;
+    padding: 20px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+}
+
+.details h2 {
+    color: #2563eb;
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px;
+    border-bottom: 1px solid #dbeafe;
+}
+
+.detail-row:last-child {
+    border-bottom: none;
+}
+
+@media(max-width:800px) {
+
+    .image-container {
+        flex-direction: column;
+    }
+
+    .image-box {
+        width: 100%;
+    }
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+<div class="container">
+
+    <h1>INT8 CNN Edge AI 🚀</h1>
+
+    <p class="subtitle">
+        INT8 Quantized CNN Deployment for Resource-Constrained Devices
+    </p>
+
+
+    <div class="upload-box">
+
+        <input
+            type="file"
+            id="imageInput"
+            accept="image/*">
+
+    </div>
+
+
+    <button onclick="processImage()">
+        Process Image
+    </button>
+
+
+    <div id="output">
+
+        <div class="image-container">
+
+
+            <!-- ORIGINAL -->
+
+            <div class="image-box">
+
+                <h2>Original Image</h2>
+
+                <img
+                    id="originalImage"
+                    alt="Original Image">
+
+                <div
+                    class="size"
+                    id="originalSize">
+                </div>
+
+            </div>
+
+
+            <!-- PROCESSED -->
+
+            <div class="image-box">
+
+                <h2>Cleaned + Resized Image</h2>
+
+                <!--
+                    This is only a CLEAR PREVIEW.
+                    It does NOT change CNN input.
+                -->
+
+                <canvas
+                    id="previewCanvas">
+                </canvas>
+
+                <div class="size">
+                    CNN Input: 224 × 224
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ACTUAL CNN CANVAS -->
+
+        <canvas
+            id="cnnCanvas"
+            width="224"
+            height="224">
+        </canvas>
+
+
+        <!-- DETAILS -->
+
+        <div class="details">
+
+            <h2>Processing Details</h2>
+
+            <div class="detail-row">
+                <span>Original Image</span>
+                <strong id="detailOriginal">
+                    -
+                </strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Image Processing</span>
+                <strong>
+                    High Quality Resize
+                </strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Aspect Ratio</span>
+                <strong>
+                    Preserved
+                </strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Compression</span>
+                <strong>
+                    None
+                </strong>
+            </div>
+
+            <div class="detail-row">
+                <span>CNN Input</span>
+                <strong>
+                    224 × 224
+                </strong>
+            </div>
+
+            <div class="detail-row">
+                <span>Quantization</span>
+                <strong>
+                    INT8
+                </strong>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+function processImage() {
+
+    const input =
+        document.getElementById("imageInput");
+
+    const file =
+        input.files[0];
+
+    if (!file) {
+
+        alert("Please select an image!");
+
+        return;
+    }
+
+
+    const url =
+        URL.createObjectURL(file);
+
+    const img =
+        new Image();
+
+
+    img.onload = function () {
+
+
+        /* =========================
+           ORIGINAL
+        ========================= */
+
+        document.getElementById(
+            "originalImage"
+        ).src = url;
+
+
+        document.getElementById(
+            "originalSize"
+        ).innerText =
+            "Original: " +
+            img.naturalWidth +
+            " × " +
+            img.naturalHeight;
+
+
+        document.getElementById(
+            "detailOriginal"
+        ).innerText =
+            img.naturalWidth +
+            " × " +
+            img.naturalHeight;
+
+
+        /* =========================
+           HIGH QUALITY WORK CANVAS
+        ========================= */
+
+        const workCanvas =
+            document.createElement("canvas");
+
+        const workCtx =
+            workCanvas.getContext("2d");
+
+
+        workCanvas.width =
+            img.naturalWidth;
+
+        workCanvas.height =
+            img.naturalHeight;
+
+
+        workCtx.drawImage(
+            img,
+            0,
+            0
+        );
+
+
+        /* =========================
+           ACTUAL CNN CANVAS
+        ========================= */
+
+        const cnnCanvas =
+            document.getElementById(
+                "cnnCanvas"
+            );
+
+        const cnnCtx =
+            cnnCanvas.getContext("2d");
+
+
+        cnnCanvas.width = 224;
+        cnnCanvas.height = 224;
+
+
+        cnnCtx.imageSmoothingEnabled =
+            true;
+
+        cnnCtx.imageSmoothingQuality =
+            "high";
+
+
+        /*
+         * WHITE BACKGROUND
+         */
+
+        cnnCtx.fillStyle = "white";
+
+        cnnCtx.fillRect(
+            0,
+            0,
+            224,
+            224
+        );
+
+
+        /* =========================
+           PRESERVE ASPECT RATIO
+        ========================= */
+
+        const scale =
+            Math.min(
+                224 / img.naturalWidth,
+                224 / img.naturalHeight
+            );
+
+
+        const newWidth =
+            img.naturalWidth * scale;
+
+        const newHeight =
+            img.naturalHeight * scale;
+
+
+        const x =
+            (224 - newWidth) / 2;
+
+        const y =
+            (224 - newHeight) / 2;
+
+
+        /*
+         * HIGH QUALITY DRAW
+         */
+
+        cnnCtx.drawImage(
+            workCanvas,
+            x,
+            y,
+            newWidth,
+            newHeight
+        );
+
+
+        /* =========================
+           CLEAR PREVIEW
+        ========================= */
+
+        const previewCanvas =
+            document.getElementById(
+                "previewCanvas"
+            );
+
+        const previewCtx =
+            previewCanvas.getContext("2d");
+
+
+        /*
+         * Large INTERNAL resolution
+         * for a clear browser preview.
+         */
+
+        const previewWidth = 896;
+        const previewHeight = 504;
+
+
+        previewCanvas.width =
+            previewWidth;
+
+        previewCanvas.height =
+            previewHeight;
+
+
+        previewCtx.imageSmoothingEnabled =
+            true;
+
+        previewCtx.imageSmoothingQuality =
+            "high";
+
+
+        previewCtx.fillStyle = "white";
+
+        previewCtx.fillRect(
+            0,
+            0,
+            previewWidth,
+            previewHeight
+        );
+
+
+        /*
+         * Resize original to preview
+         * without stretching.
+         */
+
+        const previewScale =
+            Math.min(
+                previewWidth / img.naturalWidth,
+                previewHeight / img.naturalHeight
+            );
+
+
+        const pw =
+            img.naturalWidth *
+            previewScale;
+
+        const ph =
+            img.naturalHeight *
+            previewScale;
+
+
+        const px =
+            (previewWidth - pw) / 2;
+
+        const py =
+            (previewHeight - ph) / 2;
+
+
+        previewCtx.drawImage(
+            img,
+            px,
+            py,
+            pw,
+            ph
+        );
+
+
+        /* =========================
+           SHOW OUTPUT
+        ========================= */
+
+        document.getElementById(
+            "output"
+        ).style.display = "block";
+
+
+        URL.revokeObjectURL(url);
+
+    };
+
+
+    img.onerror = function () {
+
+        alert(
+            "Unable to load image."
+        );
+
+    };
+
+
+    img.src = url;
+
+}
+
+</script>
+
+</body>
+
+</html>
